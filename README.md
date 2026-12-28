@@ -1,6 +1,6 @@
 # Threat intelligence desk
 
-A static website that opens with a daily briefing for financial services in Europe, then shows software flaws under attack, security news, and the threat groups and techniques relevant to a sector and region.
+A static website that opens with a daily briefing for financial services in Europe, then shows exploited software vulnerabilities, security news, and the threat groups and techniques relevant to a sector and region.
 
 - `site/index.html`: the website
 - `build_data.py`: collects the data into `site/data.json`

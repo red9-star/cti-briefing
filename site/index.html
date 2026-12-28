@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Threat intelligence desk</title>
-<meta name="claude:search" content="A cyber threat intelligence dashboard and inbox. It opens with a daily briefing for financial services in Europe, then lists security headlines with links, software flaws that attackers are known to exploit, the threat groups that MITRE describes by sector and region, and the techniques those groups share. A reader filters, searches, marks products they run and tracks each flaw to done. Deep blue page with a weekly bar chart. Also known as a CTI dashboard, threat feed or vulnerability tracker.">
+<meta name="claude:search" content="A cyber threat intelligence dashboard and inbox. It opens with a daily briefing for financial services in Europe, then lists security headlines with links, software vulnerabilities that attackers are known to exploit, the threat groups that MITRE describes by sector and region, and the techniques those groups share. A reader filters, searches, marks products they run and tracks each vulnerability to done. Deep blue page with a weekly bar chart. Also known as a CTI dashboard, threat feed or vulnerability tracker.">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--panel:#113356;--line:#2b5179;--ink:#fff;--soft:#b9d0e6;--sky:#8fd3ff;--pink:#ff5c8a}
@@ -46,7 +46,7 @@ section[hidden]{display:none}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}#weeks{gap:4px}#weeks button:nth-last-child(even) span{visibility:hidden}#weeks span{overflow:visible;width:0}}
 </style></head><body>
 <nav aria-label="Sections"><div>
-<a href="#briefing">Briefing</a><a href="#flaws">Exploited flaws</a><a href="#news">News</a><a href="#actors">Threat groups</a><a href="#techniques">Techniques</a><a href="#sources">Sources</a></div></nav>
+<a href="#briefing">Briefing</a><a href="#flaws">Exploited vulnerabilities</a><a href="#news">News</a><a href="#actors">Threat groups</a><a href="#techniques">Techniques</a><a href="#sources">Sources</a></div></nav>
 <noscript><p class="band">This page needs JavaScript to show its data.</p></noscript>
 <p id="load" class="band">Loading the threat data…</p>
 <main hidden>
@@ -54,20 +54,20 @@ section[hidden]{display:none}
 <p id="bsum"></p><p class="soft" id="bnote"></p></div></div>
 <div class="band" style="background:var(--deep)"><div class="in cols brief">
 <div><h2>In your sector</h2><small>News from the last 7 days that mentions finance, European stories first</small><ul id="b-news"></ul></div>
-<div><h2>Fix first</h2><small>Flaws confirmed as exploited in the last 14 days, your products first, then the most likely to be exploited</small><ul id="b-flaws"></ul></div>
+<div><h2>Fix first</h2><small>Vulnerabilities confirmed as exploited in the last 14 days, your products first, then the most likely to be exploited</small><ul id="b-flaws"></ul></div>
 <div><h2>Critical official warnings</h2><small>From CERT-EU and CERT-Bund, newest first</small><ul id="b-cert"></ul></div>
 <div><h2>Groups to know</h2><small>Groups whose MITRE description mentions both finance and Europe</small><ul id="b-groups"></ul></div>
 </div></div></section>
 <section id="v-flaws" hidden>
 <div class="band"><div class="in" id="top"><div><h1 id="head"></h1><p class="soft" id="sub"></p></div>
-<div><small>Flaws added per week, week starting Monday. <span style="color:var(--pink)">Pink is your products.</span> Select a week to filter.</small><div id="weeks"></div></div></div></div>
+<div><small>Vulnerabilities added per week, week starting Monday. <span style="color:var(--pink)">Pink is your products.</span> Select a week to filter.</small><div id="weeks"></div></div></div></div>
 <div class="band" style="background:var(--deep)"><div class="in"><h2>Products you run</h2>
 <p class="soft">These four are examples. Replace them with your own vendors. Your list and statuses are saved only in your browser and are not sent anywhere.</p>
 <div id="mine"></div>
 <form id="addf" class="bar"><label for="addv">Add a vendor<input id="addv" list="vendors" autocomplete="off"></label><datalist id="vendors"></datalist><button class="btn">Add vendor</button></form></div></div>
-<div class="band"><div class="in"><h2>Flaw inbox</h2>
+<div class="band"><div class="in"><h2>Vulnerability inbox</h2>
 <div class="bar"><label for="q">Search<input id="q" type="search" placeholder="CVE, vendor or product"></label>
-<label for="show">Show<select id="show"><option value="all">All flaws</option><option value="mine">My products</option><option value="ransom">Used in ransomware</option></select></label><label for="sort">Order<select id="sort"><option value="new">Newest first</option><option value="epss">Most likely to be exploited</option></select></label>
+<label for="show">Show<select id="show"><option value="all">All vulnerabilities</option><option value="mine">My products</option><option value="ransom">Used in ransomware</option></select></label><label for="sort">Order<select id="sort"><option value="new">Newest first</option><option value="epss">Most likely to be exploited</option></select></label>
 <label for="stat">Status<select id="stat"><option value="open">Not finished</option><option value="any">Any status</option><option>New</option><option>Checking</option><option>Affects us</option><option>Fixed</option><option>Not ours</option></select></label>
 <button class="btn" id="clear">Clear filters</button></div>
 <p class="soft" id="count" aria-live="polite"></p><div id="list"></div><button class="btn" id="more">Show 25 more</button></div></div>
@@ -99,14 +99,14 @@ function weeks(){
   const last=monday(D.flaws[0].added),w=[];
   for(let i=12;i>=0;i--){const d=day(last);d.setDate(d.getDate()-7*i);w.push(iso(d))}
   const by=w.map(k=>D.flaws.filter(f=>monday(f.added)===k)),max=Math.max(...by.map(b=>b.length));
-  $('weeks').innerHTML=by.map((b,i)=>{const m=b.filter(isMine).length;return `<button type="button" data-w="${w[i]}" aria-pressed="${week===w[i]}" aria-label="Week of ${fmt(w[i])}: ${b.length} flaws, ${m} in your products">${b.length}<i style="height:${b.length/max*78}%"><b style="height:${b.length?m/b.length*100:0}%"></b></i><span>${fmt(w[i])}</span></button>`}).join('');
+  $('weeks').innerHTML=by.map((b,i)=>{const m=b.filter(isMine).length;return `<button type="button" data-w="${w[i]}" aria-pressed="${week===w[i]}" aria-label="Week of ${fmt(w[i])}: ${b.length} vulnerabilities, ${m} in your products">${b.length}<i style="height:${b.length/max*78}%"><b style="height:${b.length?m/b.length*100:0}%"></b></i><span>${fmt(w[i])}</span></button>`}).join('');
 }
 function flaws(){
   const q=$('q').value.trim().toLowerCase(),sh=$('show').value,s=$('stat').value;
   const r=D.flaws.filter(f=>(!week||monday(f.added)===week)&&(sh==='all'||(sh==='mine'?isMine(f):f.ransom))&&(s==='any'||(s==='open'?!['Fixed','Not ours'].includes(st(f)):st(f)===s))&&(!q||(f.id+' '+f.vendor+' '+f.product+' '+f.name).toLowerCase().includes(q)));
   if($('sort').value==='epss')r.sort((a,b)=>(b.epss??-1)-(a.epss??-1));
-  $('count').textContent=`${r.length} ${r.length===1?'flaw':'flaws'}${week?' in the week of '+fmt(week):''}`;
-  $('list').innerHTML=r.slice(0,n).map(f=>`<article class="row${isMine(f)?' hit':''}${['Fixed','Not ours'].includes(st(f))?' done':''}"><div><small>Added</small><br>${fmt(f.added)}</div><div><h3>${esc(f.vendor)} ${esc(f.product)}</h3><small>${esc(f.id)}${f.ransom?', used in ransomware attacks':''}. US agencies must fix by ${fmt(f.due)}.${f.epss==null?'':` Chance of exploitation in the next 30 days: ${pct(f)}% (EPSS).`}</small><p style="margin:6px 0 0">${esc(f.text)}</p><details><summary>What to do</summary><p>${esc(f.action)}</p><p><a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(f.id)}">Details at NVD</a></p></details></div><label for="s-${esc(f.id)}">Status<select id="s-${esc(f.id)}" data-id="${esc(f.id)}">${STAT.map(x=>`<option${x===st(f)?' selected':''}>${x}</option>`).join('')}</select></label></article>`).join('')||'<p>No flaws match these filters. Clear them to see the full list.</p>';
+  $('count').textContent=`${r.length} ${r.length===1?'vulnerability':'vulnerabilities'}${week?' in the week of '+fmt(week):''}`;
+  $('list').innerHTML=r.slice(0,n).map(f=>`<article class="row${isMine(f)?' hit':''}${['Fixed','Not ours'].includes(st(f))?' done':''}"><div><small>Added</small><br>${fmt(f.added)}</div><div><h3>${esc(f.vendor)} ${esc(f.product)}</h3><small>${esc(f.id)}${f.ransom?', used in ransomware attacks':''}. US agencies must fix by ${fmt(f.due)}.${f.epss==null?'':` Chance of exploitation in the next 30 days: ${pct(f)}% (EPSS).`}</small><p style="margin:6px 0 0">${esc(f.text)}</p><details><summary>What to do</summary><p>${esc(f.action)}</p><p><a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(f.id)}">Details at NVD</a></p></details></div><label for="s-${esc(f.id)}">Status<select id="s-${esc(f.id)}" data-id="${esc(f.id)}">${STAT.map(x=>`<option${x===st(f)?' selected':''}>${x}</option>`).join('')}</select></label></article>`).join('')||'<p>No vulnerabilities match these filters. Clear them to see the full list.</p>';
   $('more').hidden=r.length<=n;
 }
 const inNews=x=>mine.some(m=>(' '+x.title.toLowerCase()+' ').split(/[^\p{L}\p{N}]+/u).join(' ').includes(' '+m.toLowerCase()+' '));
@@ -126,13 +126,13 @@ function brief(){
   const cert=D.news.filter(x=>ago(x.time)<=14&&(x.severity==='Critical'||x.source==='CERT-EU'&&/critical/i.test(x.title)));
   const gr=D.groups.filter(g=>g.sectors.includes(FOCUS[0])&&g.regions.includes(FOCUS[1])),own=fl.filter(isMine).length;
   const num=(k,one,many)=>`${k} ${k===1?one:many}`;
-  $('bsum').textContent=`${num(sec.length,'story','stories')} about your sector this week. ${num(fl.length,'flaw was','flaws were')} confirmed as exploited in the last 14 days, ${own} of them ${get('mine',null)?'in the products you marked':'in the example products, which you can change under Exploited flaws'}. ${num(cert.length,'critical official warning','critical official warnings')} in the same time.`;
+  $('bsum').textContent=`${num(sec.length,'story','stories')} about your sector this week. ${num(fl.length,'vulnerability was','vulnerabilities were')} confirmed as exploited in the last 14 days, ${own} of them ${get('mine',null)?'in the products you marked':'in the example products, which you can change under Exploited vulnerabilities'}. ${num(cert.length,'critical official warning','critical official warnings')} in the same time.`;
   li('b-news',sec.slice(0,5).map(x=>[x.url,x.title,`${x.source}, ${when(x.time)}${x.region?', mentions Europe':''}`,inNews(x)]),'No sector stories in the last 7 days.');
-  li('b-flaws',fl.slice(0,5).map(f=>['https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(f.id),f.vendor+' '+f.product,`${f.id}, added ${when(f.added)}${f.epss==null?'':`, ${pct(f)}% chance of exploitation in 30 days`}`,isMine(f)]),'No flaws were added in the last 14 days.');
+  li('b-flaws',fl.slice(0,5).map(f=>['https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(f.id),f.vendor+' '+f.product,`${f.id}, added ${when(f.added)}${f.epss==null?'':`, ${pct(f)}% chance of exploitation in 30 days`}`,isMine(f)]),'No vulnerabilities were added in the last 14 days.');
   li('b-cert',cert.slice(0,8).map(x=>[x.url,x.title,`${x.source}, ${when(x.time)}${x.update?', updated advisory':''}`,inNews(x),x.source==='CERT-Bund']),'No critical warnings in the last 14 days.');
   li('b-groups',gr.slice(0,5).map(g=>[`https://attack.mitre.org/groups/${encodeURIComponent(g.id)}/`,g.name,`${g.tech.length} recorded techniques${g.aka.length?', also called '+g.aka.slice(0,2).join(', '):''}`]),'No groups match.');
 }
-function chips(){$('mine').innerHTML=mine.map(m=>`<button type="button" data-m="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} ×</button>`).join('')||'<span class="soft">No products yet. Add a vendor to mark its flaws in pink.</span>'}
+function chips(){$('mine').innerHTML=mine.map(m=>`<button type="button" data-m="${esc(m)}" aria-label="Remove ${esc(m)}">${esc(m)} ×</button>`).join('')||'<span class="soft">No products yet. Add a vendor to mark its vulnerabilities in pink.</span>'}
 const picked=()=>D.groups.filter(g=>(!$('sector').value||g.sectors.includes($('sector').value))&&(!$('region').value||g.regions.includes($('region').value)));
 function actors(){
   const q=$('aq').value.trim().toLowerCase(),r=picked().filter(g=>!q||(g.name+' '+g.aka.join(' ')).toLowerCase().includes(q));
@@ -151,8 +151,8 @@ function route(){
 function start(){
   const m=D.flaws[0].added.slice(0,7),c={};D.flaws.forEach(f=>c[f.added.slice(0,7)]=(c[f.added.slice(0,7)]||0)+1);
   const y=m.slice(0,4),best=Object.keys(c).filter(k=>k.startsWith(y)).every(k=>k===m||c[k]<c[m]);
-  $('head').textContent=`${c[m]} flaws under attack were added in ${fmt(D.flaws[0].added,{month:'long'})}${best?', the most of any month in '+y:''}`;
-  $('sub').textContent=`From the US agency CISA’s list of flaws that attackers are known to exploit, as released on ${fmt(D.kevReleased,long)}.`;
+  $('head').textContent=`${c[m]} exploited vulnerabilities were added in ${fmt(D.flaws[0].added,{month:'long'})}${best?', the most of any month in '+y:''}`;
+  $('sub').textContent=`From the US agency CISA’s list of vulnerabilities that attackers are known to exploit, as released on ${fmt(D.kevReleased,long)}.`;
   $('vendors').innerHTML=[...new Set(D.flaws.map(f=>f.vendor))].sort().map(v=>`<option value="${esc(v)}">`).join('');
   $('nsrc').innerHTML='<option value="">All sources</option>'+[...new Set(D.news.map(x=>x.source))].sort().map(x=>`<option>${esc(x)}</option>`).join('');
   const built=new Date(D.built).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
@@ -161,7 +161,7 @@ function start(){
   $('sector').innerHTML='<option value="">All sectors</option>'+D.sectors.map(s=>`<option>${esc(s)}</option>`).join('');
   $('region').innerHTML='<option value="">All regions</option>'+D.regions.map(s=>`<option>${esc(s)}</option>`).join('');
   $('sector').value=get('sector','Financial services');$('region').value=get('region','Europe');
-  $('src').innerHTML=`<h2>On this page</h2><p><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities</a>: ${D.flaws.length} flaws added since ${fmt(D.since,long)}, out of ${D.kevTotal} in the full list.</p><p><a href="https://attack.mitre.org/">MITRE ATT&amp;CK Enterprise ${esc(D.attack)}</a>: ${D.groups.length} threat groups and the techniques recorded for them.</p><p><a href="https://www.first.org/epss/">EPSS from FIRST</a>: the estimated chance that a flaw is exploited in the next 30 days.</p><p>Headlines from <a href="https://thehackernews.com/">The Hacker News</a>, <a href="https://www.bleepingcomputer.com/">BleepingComputer</a>, <a href="https://cert.europa.eu/">CERT-EU</a> and <a href="https://wid.cert-bund.de/">CERT-Bund</a>.</p><h2>How fresh it is</h2><p>Collected ${built}. The page is rebuilt once a day.</p>`;
+  $('src').innerHTML=`<h2>On this page</h2><p><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities</a>: ${D.flaws.length} vulnerabilities added since ${fmt(D.since,long)}, out of ${D.kevTotal} in the full list.</p><p><a href="https://attack.mitre.org/">MITRE ATT&amp;CK Enterprise ${esc(D.attack)}</a>: ${D.groups.length} threat groups and the techniques recorded for them.</p><p><a href="https://www.first.org/epss/">EPSS from FIRST</a>: the estimated chance that a vulnerability is exploited in the next 30 days.</p><p>Headlines from <a href="https://thehackernews.com/">The Hacker News</a>, <a href="https://www.bleepingcomputer.com/">BleepingComputer</a>, <a href="https://cert.europa.eu/">CERT-EU</a> and <a href="https://wid.cert-bund.de/">CERT-Bund</a>.</p><h2>How fresh it is</h2><p>Collected ${built}. The page is rebuilt once a day.</p>`;
   chips();brief();weeks();flaws();news();actors();route();$('load').hidden=true;document.querySelector('main').hidden=false;
 }
 const again=()=>{n=25;flaws()};
