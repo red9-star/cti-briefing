@@ -56,6 +56,18 @@ REGIONS = {
 }
 
 
+# The briefing picks headlines whose title or summary has one of these words.
+# To change the sector or region, edit these lists and FOCUS in site/index.html.
+NEWS_SECTOR = (r"\b(?:banks?|banking|bankers?|financ(?:e|ial)|fintechs?|payments?|insur(?:ers?|ance)|"
+               r"credit unions?|stock exchanges?|card data|credit cards?|ATMs?|SWIFT|DORA|"
+               r"crypto(?:currency)? (?:exchange|wallet|theft)\w*|Bank\w*|Finanz\w*|Zahlung\w*|"
+               r"Versicherung\w*|Sparkasse\w*)\b")
+NEWS_REGION = (r"\b(?:Europe(?:an)?|EU|Europol|ENISA|German[ys]?|France|French|Ital(?:y|ian)|Spain|Spanish|"
+               r"Poland|Polish|Dutch|Netherlands|Belgi(?:um|an)|Swiss|Switzerland|Austrian?|Swed(?:en|ish)|"
+               r"Norw(?:ay|egian)|Danish|Denmark|Finland|Finnish|Czech|Portugal|Portuguese|Irish|Ireland|"
+               r"Greece|Greek|Romanian?|Hungar(?:y|ian)|Ukrain(?:e|ian)|UK|British|Britain|Luxembourg)\b")
+
+
 def load(path, url):
     if path:
         return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
@@ -83,6 +95,9 @@ def read_feed(feed):
         when = it.findtext("pubDate").strip().replace("CEST", "+0200").replace("CET", "+0100")
         item = {"title": title, "url": link, "source": name,
                 "time": parsedate_to_datetime(when).astimezone(dt.timezone.utc).isoformat(timespec="minutes")}
+        words = title + " " + re.sub(r"<[^>]+>", " ", it.findtext("description") or "")
+        item["sector"] = bool(re.search(NEWS_SECTOR, words))
+        item["region"] = bool(re.search(NEWS_REGION, words))
         if name == "CERT-Bund":
             item["severity"] = SEVERITY.get((it.findtext("category") or "").strip())
             item["title"] = re.sub(r"^(\[[^\]]+\]\s*)+", "", title)
