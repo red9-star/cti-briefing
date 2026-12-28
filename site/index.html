@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Threat intelligence desk</title>
+<link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="A cyber threat intelligence dashboard and inbox. It opens with a daily briefing for financial services in Europe, then lists security headlines by category from about twenty sources that a reader can switch on or off, software vulnerabilities that attackers are known to exploit, the threat groups that MITRE describes by sector and region, and the techniques those groups share. A reader filters, searches, marks products they run and tracks each vulnerability to done. Deep blue page with a weekly bar chart. Also known as a CTI dashboard, threat feed or vulnerability tracker.">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -67,7 +70,7 @@ section[hidden]{display:none}
 #head{font-size:clamp(30px,3.8vw,44px)}
 @media(max-width:600px){#cats{flex-wrap:nowrap;overflow-x:auto;margin-right:-5vw;scrollbar-width:none}#cats button{flex:none}.bar label{flex-basis:130px}.bar label:first-child{flex-basis:100%}.row{grid-template-columns:minmax(0,1fr)}#weeks{gap:4px}#weeks button:nth-last-child(even) span{visibility:hidden}#weeks span{overflow:visible;width:0}}
 </style></head><body>
-<header><div><a class="logo" href="#briefing"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#8fd3ff" d="M3 17h5v10H3zM12 11h5v16h-5z"/><path fill="#ff5c8a" d="M21 3h5v24h-5z"/></svg>Threat intelligence desk</a>
+<header><div><a class="logo" href="#briefing"><svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true"><path fill="#8fd3ff" d="M0 17h7v10H0zM10 9h7v18h-7z"/><path fill="#ff5c8a" d="M20 0h7v17h-7zM20 20h7v7h-7z"/></svg>Threat intelligence desk</a>
 <nav aria-label="Sections"><a href="#briefing">Briefing</a><a href="#flaws">Exploited vulnerabilities</a><a href="#news">News</a><a href="#actors">Threat groups</a><a href="#techniques">Techniques</a><a href="#sources">Sources</a></nav></div></header>
 <noscript><p class="band">This page needs JavaScript to show its data.</p></noscript>
 <p id="load" class="band">Loading the threat data…</p>
