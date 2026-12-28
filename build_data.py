@@ -9,6 +9,7 @@ likelihood (EPSS) from FIRST, and headlines with links from the feeds in FEEDS.
 Article text is not copied. A feed that fails is reported and skipped.
 """
 import datetime as dt
+import html
 import json
 import pathlib
 import re
@@ -25,11 +26,32 @@ ATTACK = ("https://raw.githubusercontent.com/mitre-attack/attack-stix-data/maste
           "enterprise-attack/enterprise-attack.json")
 EPSS = "https://api.first.org/data/v1/epss?limit=100&cve="
 DAYS = 365
-FEEDS = [  # name, feed address, host its links must point to
-    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews", "thehackernews.com"),
-    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/", "www.bleepingcomputer.com"),
-    ("CERT-EU", "https://cert.europa.eu/publications/security-advisories-rss", "cert.europa.eu"),
-    ("CERT-Bund", "https://wid.cert-bund.de/content/public/securityAdvisory/rss", "wid.cert-bund.de"),
+NEWS_DAYS = 45  # older headlines are left out
+# name, group, language, feed address, hosts its links may point to
+FEEDS = [
+    ("CERT-EU", "Official", "en", "https://cert.europa.eu/publications/security-advisories-rss", "cert.europa.eu"),
+    ("CERT-EU", "Official", "en", "https://cert.europa.eu/publications/threat-intelligence-rss", "cert.europa.eu"),
+    ("CERT-Bund", "Official", "de", "https://wid.cert-bund.de/content/public/securityAdvisory/rss", "wid.cert-bund.de"),
+    ("CERT-FR", "Official", "fr", "https://cert.cyber.gouv.fr/alerte/feed/", "www.cert.cyber.gouv.fr"),
+    ("CERT-FR", "Official", "fr", "https://cert.cyber.gouv.fr/cti/feed/", "www.cert.cyber.gouv.fr"),
+    ("NCSC UK", "Official", "en", "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml", "www.ncsc.gov.uk"),
+    ("CISA", "Official", "en", "https://www.cisa.gov/cybersecurity-advisories/all.xml", "www.cisa.gov"),
+    ("The Hacker News", "News", "en", "https://feeds.feedburner.com/TheHackersNews", "thehackernews.com"),
+    ("BleepingComputer", "News", "en", "https://www.bleepingcomputer.com/feed/", "www.bleepingcomputer.com"),
+    ("SecurityWeek", "News", "en", "https://www.securityweek.com/feed/", "www.securityweek.com"),
+    ("The Record", "News", "en", "https://therecord.media/feed", "therecord.media"),
+    ("Krebs on Security", "News", "en", "https://krebsonsecurity.com/feed/", "krebsonsecurity.com"),
+    ("Infosecurity Magazine", "News", "en", "https://www.infosecurity-magazine.com/rss/news/", "www.infosecurity-magazine.com"),
+    ("Help Net Security", "News", "en", "https://www.helpnetsecurity.com/feed/", "www.helpnetsecurity.com"),
+    ("heise Security", "News", "de", "https://www.heise.de/security/feed.xml", "www.heise.de"),
+    ("Cisco Talos", "Research", "en", "https://blog.talosintelligence.com/rss/", "blog.talosintelligence.com"),
+    ("Unit 42", "Research", "en", "https://unit42.paloaltonetworks.com/feed/", "unit42.paloaltonetworks.com"),
+    ("Microsoft Security", "Research", "en", "https://www.microsoft.com/en-us/security/blog/feed/", "www.microsoft.com"),
+    ("Google Threat Intelligence", "Research", "en", "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/", "cloud.google.com"),
+    ("Check Point Research", "Research", "en", "https://research.checkpoint.com/feed/", "research.checkpoint.com"),
+    ("SentinelLabs", "Research", "en", "https://www.sentinelone.com/labs/feed/", "www.sentinelone.com"),
+    ("SANS Storm Center", "Research", "en", "https://isc.sans.edu/rssfeed.xml", "isc.sans.edu"),
+    ("The DFIR Report", "Research", "en", "https://thedfirreport.com/feed/", "thedfirreport.com"),
 ]
 SEVERITY = {"niedrig": "Low", "mittel": "Medium", "hoch": "High", "kritisch": "Critical"}
 
@@ -56,12 +78,29 @@ REGIONS = {
 }
 
 
-# The briefing picks headlines whose title or summary has one of these words.
-# To change the sector or region, edit these lists and FOCUS in site/index.html.
-NEWS_SECTOR = (r"\b(?:banks?|banking|bankers?|financ(?:e|ial)|fintechs?|payments?|insur(?:ers?|ance)|"
-               r"credit unions?|stock exchanges?|card data|credit cards?|ATMs?|SWIFT|DORA|"
-               r"crypto(?:currency)? (?:exchange|wallet|theft)\w*|Bank\w*|Finanz\w*|Zahlung\w*|"
-               r"Versicherung\w*|Sparkasse\w*)\b")
+# A headline is in every category whose words its title or summary contains.
+# The briefing uses the first category. To change the sector or region, edit
+# these lists and FOCUS in site/index.html.
+CATEGORIES = {
+    "Finance and banking": (r"\b(?:[Bb]anks?|[Bb]anking|[Bb]ankers?|[Ff]inancial (?!motiv)|[Ff]inance|[Ff]intechs?|"
+                            r"[Pp]ayments?|[Ii]nsur(?:ers?|ance)|[Cc]redit unions?|[Ss]tock exchanges?|[Cc]ard [Dd]ata|"
+                            r"[Cc]redit [Cc]ards?|ATMs?|SWIFT|DORA|[Cc]rypto(?:currency)? (?:exchange|wallet|theft)\w*|"
+                            r"Banken|Finanz\w*|Zahlung\w*|Versicherung\w*|Sparkasse\w*)\b"),
+    "Ransomware": r"(?i)ransom|extort|\bLockBit|\bAkira\b|\bQilin\b|erpress|leak site|ran\u00e7on",
+    "Breaches and incidents": (r"(?i)breach|data (?:leak|theft)|stolen data|(?:stole|steal|stolen|expos|leak)\w* .{0,40}"
+                               r"(?:data|records|customers|credentials|information)|\bhacked\b|cyber[- ]?attack|"
+                               r"security incident|Datenleck|Datenklau|Cyberangriff|Sicherheitsvorfall"),
+    "Vulnerabilities": (r"(?i)vulnerab|CVE-\d|zero.?day|\bflaws?\b|\bbugs?\b|\bpatch|exploit|Schwachstelle|"
+                        r"Sicherheitsl\u00fccke|\bL\u00fccken?\b|security update|\bRCE\b|vuln\u00e9rab"),
+    "Threat groups and malware": (r"(?i)\bAPT-?\d+|threat (?:actor|group)|campaign|espionage|state-(?:sponsored|backed|linked)|"
+                                  r"North Korea|\bLazarus\b|Scattered Spider|ShinyHunters|\bStorm-\d|\bUNC\d|botnet|"
+                                  r"malware|backdoor|trojan|stealer"),
+    "Phishing and fraud": (r"(?i)phish|\bscam|fraud|social engineering|ClickFix|smishing|vishing|deepfake|impersonat|"
+                           r"skimm|Betrug"),
+    "Law and regulation": (r"(?i)regulat|\blaws?\b(?! firm)|\bNIS ?2|Cyber Resilience Act|\bGDPR\b|DSGVO|sanctions|"
+                           r"sanctioned|arrest|indict|sentenced|\bcourt\b|\bpolice\b|Europol|Interpol|\bfine[sd]\b|"
+                           r"lawsuit|legislation"),
+}
 NEWS_REGION = (r"\b(?:Europe(?:an)?|EU|Europol|ENISA|German[ys]?|France|French|Ital(?:y|ian)|Spain|Spanish|"
                r"Poland|Polish|Dutch|Netherlands|Belgi(?:um|an)|Swiss|Switzerland|Austrian?|Swed(?:en|ish)|"
                r"Norw(?:ay|egian)|Danish|Denmark|Finland|Finnish|Czech|Portugal|Portuguese|Irish|Ireland|"
@@ -81,25 +120,79 @@ def fetch(url):
         return r.read()
 
 
+def read_time(text):
+    """Read an RSS or ISO date as UTC. Returns None if it can't be read."""
+    text = text.replace("CEST", "+0200").replace("CET", "+0100")
+    try:
+        time = parsedate_to_datetime(text)
+    except ValueError:
+        try:
+            time = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if time.tzinfo is None:
+        time = time.replace(tzinfo=dt.timezone.utc)
+    return time.astimezone(dt.timezone.utc)
+
+
+COMMON = set("""about after against attack attacks attacker attackers breach breached critical customers cyber cyberattack
+data during exploit exploited exploits exploiting flaw flaws from hack hacked hackers have into malware million more
+multiple over patch patches ransomware security some stolen steal than that their them these they this users using
+vulnerabilities vulnerability warns were what when which while with your zero-day access code hacking incident
+microsoft google cisco adds known catalog report threat intelligence news other weekly active exploitation agentic
+offensive monday tuesday wednesday thursday friday january february march april june july august september october
+november december 2025 2026 2027""".split())
+
+
+def join_stories(news):
+    """Give headlines from different sources the same story number if they share enough words."""
+    leads = []
+    for i, item in enumerate(news):
+        item["story"] = i
+        if item["source"] in ("CERT-Bund", "CISA"):
+            continue  # their formulaic titles look alike
+        words = {w for w in re.findall(r"[\w-]{4,}", item["title"].lower()) if w not in COMMON}
+        time = dt.datetime.fromisoformat(item["time"])
+        for lead, lead_words, lead_time, used in leads:
+            shared = len(words & lead_words)
+            if (item["source"] not in used and abs(lead_time - time).days < 5
+                    and shared >= 2 and shared >= 0.4 * min(len(words), len(lead_words))):
+                item["story"] = lead
+                used.add(item["source"])
+                break
+        else:
+            leads.append((i, words, time, {item["source"]}))
+
+
 def read_feed(feed):
-    name, url, host = feed
+    name, _, _, url, hosts = feed
+    oldest = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=NEWS_DAYS)
     raw = fetch(url)
     if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
         raise ValueError("feed declares XML entities")
     items = []
-    for it in ET.fromstring(raw).iter("item"):
-        link = (it.findtext("link") or "").strip()
-        title = re.sub(r"\s+", " ", it.findtext("title") or "").strip()
-        if not title or urllib.parse.urlsplit(link)[:2] != ("https", host):
+    for it in ET.fromstring(raw).iter():
+        if it.tag.split("}")[-1] not in ("item", "entry"):
             continue
-        when = it.findtext("pubDate").strip().replace("CEST", "+0200").replace("CET", "+0100")
-        item = {"title": title, "url": link, "source": name,
-                "time": parsedate_to_datetime(when).astimezone(dt.timezone.utc).isoformat(timespec="minutes")}
-        words = title + " " + re.sub(r"<[^>]+>", " ", it.findtext("description") or "")
-        item["sector"] = bool(re.search(NEWS_SECTOR, words))
+        part = {}
+        for c in it:  # RSS and Atom use the same few names
+            key = {"updated": "pubDate", "summary": "description"}.get(c.tag.split("}")[-1], c.tag.split("}")[-1])
+            part.setdefault(key, (c.text or "").strip() or c.get("href", ""))
+        link = part.get("link", "")
+        title = re.sub(r"\s+", " ", html.unescape(part.get("title", ""))).strip()
+        address = urllib.parse.urlsplit(link)
+        if not title or title.startswith("ISC Stormcast") or address.scheme != "https" or address.netloc not in hosts.split():
+            continue
+        time = read_time(part.get("pubDate", ""))
+        if not time or time < oldest:
+            continue
+        item = {"title": title, "url": link, "source": name, "time": time.isoformat(timespec="minutes")}
+        words = title + " " + re.sub(r"<[^>]+>", " ", html.unescape(part.get("description", "")))[:600]
+        item["cats"] = [i for i, rx in enumerate(CATEGORIES.values()) if re.search(rx, words)]
+        item["head"] = bool(re.search(CATEGORIES["Finance and banking"], title))
         item["region"] = bool(re.search(NEWS_REGION, words))
         if name == "CERT-Bund":
-            item["severity"] = SEVERITY.get((it.findtext("category") or "").strip())
+            item["severity"] = SEVERITY.get(part.get("category"))
             item["title"] = re.sub(r"^(\[[^\]]+\]\s*)+", "", title)
             item["update"] = title.startswith("[UPDATE]")
         items.append(item)
@@ -157,6 +250,7 @@ def main():
             else:
                 news += rows
     news.sort(key=lambda x: x["time"], reverse=True)
+    join_stories(news)
     for f in flaws:
         f["epss"] = scores.get(f["id"])
 
@@ -202,7 +296,8 @@ def main():
     out = {"kevReleased": kev["dateReleased"][:10], "kevTotal": len(kev["vulnerabilities"]),
            "since": since, "attack": version, "sectors": list(SECTORS), "regions": list(REGIONS),
            "built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
-           "failed": sorted(set(failed)), "news": news, "flaws": flaws, "groups": groups, "tech": tech}
+           "failed": sorted(set(failed)), "cats": list(CATEGORIES),
+           "sources": list({f[0]: {"name": f[0], "group": f[1], "lang": f[2]} for f in FEEDS}.values()), "news": news, "flaws": flaws, "groups": groups, "tech": tech}
     (pathlib.Path(__file__).parent / "site" / "data.json").write_text(
         json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(news), "headlines,", len(scores), "scores,", len(flaws), "flaws,", len(groups), "groups,", len(tech), "techniques")

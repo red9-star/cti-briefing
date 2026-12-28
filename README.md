@@ -26,7 +26,9 @@ GitHub pauses scheduled runs in a public repository after 60 days without activi
 - CISA Known Exploited Vulnerabilities catalog
 - MITRE ATT&CK. © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.
 - EPSS scores from FIRST
-- Headlines and links from The Hacker News, BleepingComputer, CERT-EU and CERT-Bund
+- Headlines and links from the official, news and research feeds listed in `FEEDS` in `build_data.py`. To add a source, add a line there.
+
+Categories come from keywords in each headline and summary. They are in `CATEGORIES` in `build_data.py`
 
 Sector and region matches come from words in MITRE's group descriptions. They are a starting point, not proof of targeting.
 
