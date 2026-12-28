@@ -177,5 +177,5 @@ $('more').onclick=()=>{n+=25;flaws()};
 $('list').onchange=e=>{if(e.target.dataset.id){status[e.target.dataset.id]=e.target.value;put('status',status);flaws()}};
 $('sector').onchange=$('region').onchange=()=>{put('sector',$('sector').value);put('region',$('region').value);actors()};$('aq').oninput=actors;
 addEventListener('hashchange',()=>D&&route());
-fetch('data.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{D=d;start()}).catch(()=>{$('load').textContent='The threat data did not load. Reload the page to try again.'});
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(d=>{D=d;start()}).catch(()=>{$('load').textContent='The threat data did not load. Reload the page to try again.'});
 }</script></body></html>
