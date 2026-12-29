@@ -196,12 +196,12 @@ function start(){
   $('vendors').innerHTML=[...new Set(D.flaws.map(f=>f.vendor))].sort().map(v=>`<option value="${esc(v)}">`).join('');
   off=off.filter(x=>D.sources.some(s=>s.name===x));sources();
   const built=new Date(D.built).toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-  $('bnote').textContent=`Updated ${built}. Picked automatically by keywords, dates and scores, not reviewed by an analyst. Pink marks your products.`;
+  $('bnote').textContent=`Updated ${built}.${Date.now()-new Date(D.built)>1296e5?' This is more than a day and a half old, because the automatic update is late.':''} Picked automatically by keywords, dates and scores, not reviewed by an analyst. Pink marks your products.`;
   $('nnote').textContent=`Collected ${built}. Headlines link to the original article. Pink marks your products.${D.failed.length?' Not available this time: '+D.failed.join(', ')+'.':''}`;
   $('sector').innerHTML='<option value="">All sectors</option>'+D.sectors.map(s=>`<option>${esc(s)}</option>`).join('');
   $('region').innerHTML='<option value="">All regions</option>'+D.regions.map(s=>`<option>${esc(s)}</option>`).join('');
   $('sector').value=get('sector','Financial services');$('region').value=get('region','Europe');
-  $('src').innerHTML=`<h2>Data behind the other pages</h2><p><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities</a>: ${D.flaws.length} vulnerabilities added since ${fmt(D.since,long)}, out of ${D.kevTotal} in the full list.</p><p><a href="https://attack.mitre.org/">MITRE ATT&amp;CK Enterprise ${esc(D.attack)}</a>: ${D.groups.length} threat groups and the techniques recorded for them.</p><p><a href="https://www.first.org/epss/">EPSS from FIRST</a>: the estimated chance that a vulnerability is exploited in the next 30 days.</p><h2>How fresh it is</h2><p>Collected ${built}. The page is rebuilt once a day.</p>`;
+  $('src').innerHTML=`<h2>Data behind the other pages</h2><p><a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">CISA Known Exploited Vulnerabilities</a>: ${D.flaws.length} vulnerabilities added since ${fmt(D.since,long)}, out of ${D.kevTotal} in the full list.</p><p><a href="https://attack.mitre.org/">MITRE ATT&amp;CK Enterprise ${esc(D.attack)}</a>: ${D.groups.length} threat groups and the techniques recorded for them.</p><p><a href="https://www.first.org/epss/">EPSS from FIRST</a>: the estimated chance that a vulnerability is exploited in the next 30 days.</p><h2>How fresh it is</h2><p>Collected ${built}. The page is set to rebuild every 2 hours, but some rebuilds start late or are skipped.</p>`;
   chips();brief();weeks();flaws();news();actors();route();$('load').hidden=true;document.querySelector('main').hidden=false;
 }
 const again=()=>{n=25;flaws()};

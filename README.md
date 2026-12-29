@@ -4,7 +4,7 @@ A static website that opens with a daily briefing for financial services in Euro
 
 - `site/index.html`: the website
 - `build_data.py`: collects the data into `site/data.json`
-- `.github/workflows/update-site.yml`: rebuilds and publishes the site every day and after each push
+- `.github/workflows/update-site.yml`: rebuilds and publishes the site every 2 hours and after each push. GitHub may start these runs late or skip some
 
 ## Run it on your computer
 
